@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="casino-build" content="2027-01-01-sound-pack-v1">
+<meta name="casino-build" content="2027-01-01-sound-pack-v2-autoplay">
 <title>Uncle TaTa’s Slots</title>
 <meta name="claude:search" content="A neon 80s slot machine with play tokens named Uncle TaTa. Tap Spin to roll three reels of sevens, bars and classic icons. Hot-pink casino look, no real money.">
 <link href="https://fonts.googleapis.com/css2?family=Monoton&family=Righteous&display=swap" rel="stylesheet">
@@ -83,10 +83,10 @@ const cell=i=>'<b>'+S[i]+'</b>';
 let shown=[[6,0,3],[4,0,5],[7,0,2]],busy=true,player=null,initData='';
 reels.forEach((r,i)=>r.innerHTML=shown[i].map(cell).join(''));
 function message(t){$('msg').textContent=t}
-let audioCtx=null,musicTimer=null,soundOn=false,musicStep=0;
+let audioCtx=null,musicTimer=null,soundOn=true,musicStep=0;
 function initAudio(){
  if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=new AC()}
- if(audioCtx.state==='suspended')audioCtx.resume();
+ if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
  return audioCtx;
 }
 function tone(freq,duration=.12,type='sine',volume=.035,when=0){
@@ -127,6 +127,20 @@ $('soundToggle').onclick=()=>{
  $('soundToggle').setAttribute('aria-pressed',String(soundOn));
  if(soundOn){initAudio();startMusic();sfx('click')}else stopMusic();
 };
+// Try to play as soon as the Mini App loads. Telegram/Android may require
+// a page gesture first, so resume the same audio context on the first tap.
+function unlockAudio(){
+ if(!soundOn)return;
+ const ctx=initAudio();
+ if(ctx&&ctx.state==='running'&&!musicTimer)startMusic();
+}
+document.addEventListener('pointerdown',unlockAudio,true);
+document.addEventListener('touchstart',unlockAudio,true);
+document.addEventListener('keydown',unlockAudio,true);
+$('soundToggle').textContent='♫ SOUND: ON';
+$('soundToggle').setAttribute('aria-pressed','true');
+initAudio();
+startMusic();
 function draw(){
  if(!player)return;
  $('coins').textContent=player.balance;
