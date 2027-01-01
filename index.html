@@ -72,51 +72,99 @@ h1{position:absolute;opacity:0}
 <script>
 const S=['<span class="seven">7</span>','<span><i class="bar">BAR</i><i class="bar">BAR</i></span>','<span class="bar">BAR</span>','💎','⭐','🔔','🍒','🍋'];
 const PAY=[500,300,250,200,150,150,100,100];
+const API='https://cheqnunelahrynnztjwh.supabase.co/functions/v1/casino-api';
+const API_KEY='sb_publishable_r3F69tIhB5w942EhAorJ9A_VFEIxZhB';
 const $=id=>document.getElementById(id),reels=[...document.querySelectorAll('.reel>div')];
 document.querySelectorAll('.bulbs').forEach(b=>b.innerHTML='<i></i>'.repeat(10));
 $('pays').innerHTML=PAY.map((p,i)=>'<tr><td>'+(S[i]+' ').repeat(1).replace(/seven/,'')+' × 3</td><td>'+p+'</td></tr>').join('');
-const rand=()=>Math.floor(Math.random()*8);
 const cell=i=>'<b>'+S[i]+'</b>';
-let shown=[[6,0,3],[4,0,5],[7,0,2]],busy=false,st={coins:500,day:''};
-try{st=Object.assign(st,JSON.parse(localStorage.getItem('tata')))}catch(e){}
+let shown=[[6,0,3],[4,0,5],[7,0,2]],busy=true,player=null,initData='';
 reels.forEach((r,i)=>r.innerHTML=shown[i].map(cell).join(''));
+function message(t){$('msg').textContent=t}
 function draw(){
- const got=st.day===new Date().toDateString();
- $('coins').textContent=st.coins;
- $('spin').disabled=busy||st.coins<10;
- $('bonus').disabled=got;
- $('bonus').textContent=got?'Daily UTC claimed':'Claim 200 daily UTC';
- try{localStorage.setItem('tata',JSON.stringify(st))}catch(e){}
+ if(!player)return;
+ $('coins').textContent=player.balance;
+ $('spin').disabled=busy||player.balance<10;
+ $('bonus').disabled=busy||player.dailyClaimed;
+ $('bonus').textContent=player.dailyClaimed?'Daily UTC claimed':'Claim 200 daily UTC';
 }
 function rain(n){
  for(let i=0;i<n;i++){
-  const t=document.createElement('span');
-  t.className='token fly';t.innerHTML='';
+  const t=document.createElement('span');t.className='token fly';t.innerHTML='';
   t.style.left=Math.random()*85+'%';t.style.animationDelay=Math.random()+'s';
   document.body.append(t);setTimeout(()=>t.remove(),3000);
  }
 }
-$('spin').onclick=()=>{
- busy=true;st.coins-=10;$('cab').classList.remove('win');$('msg').textContent='Rolling…';
- const out=[rand(),rand(),rand()];
- const [a,b,c]=out,win=a===b&&b===c?PAY[a]:(a===b||b===c||a===c)?20:0;
- draw();
+async function api(action,extra={}){
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':API_KEY},body:JSON.stringify({action,initData,...extra})});
+ const data=await response.json().catch(()=>({error:'BAD_RESPONSE'}));
+ if(!response.ok||data.error)throw new Error(data.error||'REQUEST_FAILED');
+ return data;
+}
+function explainError(e){
+ const errors={
+  MISSING_INIT_DATA:'Open this game from the Uncle TaTa Telegram bot.',
+  INVALID_INIT_DATA:'Telegram could not verify this launch. Close and reopen the Mini App.',
+  EXPIRED_INIT_DATA:'This Telegram session expired. Close and reopen the game.',
+  INVALID_SIGNATURE:'Telegram verification failed. Reopen the game from the bot.',
+  SERVER_NOT_CONFIGURED:'The casino server is missing its Telegram configuration.',
+  SPIN_RATE_LIMITED:'Easy, sugar — wait a moment before spinning again.',
+  INTERNAL_ERROR:'The casino server had a problem. Try again shortly.'
+ };
+ return errors[e.message]||'Connection problem: '+e.message;
+}
+function animateSpin(out,win){
+ $('cab').classList.remove('win');message('Rolling…');
  reels.forEach((r,i)=>{
-  const end=[rand(),out[i],rand()];
-  const strip=[...end,...Array.from({length:18+i*8},rand),...shown[i]];
-  shown[i]=end;
+  const end=[Math.floor(Math.random()*8),out[i],Math.floor(Math.random()*8)];
+  const strip=[...end,...Array.from({length:18+i*8},()=>Math.floor(Math.random()*8)),...shown[i]];
+  shown[i]=out;
   r.innerHTML=strip.map(cell).join('');
   r.animate([{transform:'translateY(-'+(strip.length-3)*90+'px)'},{transform:'translateY(0)'}],{duration:1400+i*500,easing:'cubic-bezier(.2,.7,.3,1.05)'});
  });
  setTimeout(()=>{
-  busy=false;st.coins+=win;
+  reels.forEach((r,i)=>r.innerHTML=[out[i],out[i],out[i]].map(cell).join(''));
   if(win){$('cab').classList.add('win');rain(win>20?30:6)}
-  $('msg').textContent=win>=500?'JACKPOT! +500':win>20?'Big win! +'+win:win?'A pair! +20':st.coins<10?'Out of UTC':'So close. Spin again!';
-  draw();
+  message(win>=500?'JACKPOT! +'+win:win>20?'Big win! +'+win:win?'A pair! +20':player.balance<10?'Out of UTC':'So close. Spin again!');
+  busy=false;draw();
  },2450);
+}
+$('spin').onclick=async()=>{
+ if(busy||!player||player.balance<10)return;
+ busy=true;draw();$('cab').classList.remove('win');message('Checking your spin…');
+ try{
+  const result=await api('spin',{requestId:crypto.randomUUID()});
+  if(!result.ok){
+   if(result.reason==='insufficient_funds')player.balance=result.balance;
+   message(result.reason==='insufficient_funds'?'Not enough UTC to spin.':'Spin could not be completed.');
+   busy=false;draw();return;
+  }
+  player.balance=result.balance;
+  animateSpin(result.reels,result.payout);
+ }catch(e){busy=false;draw();message(explainError(e))}
 };
-$('bonus').onclick=()=>{st.coins+=200;st.day=new Date().toDateString();rain(12);draw()};
-draw();
+$('bonus').onclick=async()=>{
+ if(busy||!player||player.dailyClaimed)return;
+ busy=true;draw();message('Checking your daily reward…');
+ try{
+  const result=await api('daily');
+  player.balance=result.balance;
+  if(result.ok){player.dailyClaimed=true;rain(12);message('Daily bonus claimed! +200 UTC')}
+  else if(result.reason==='already_claimed'){player.dailyClaimed=true;message('You already claimed today’s bonus.')}
+  else message('Daily reward unavailable.');
+ }catch(e){message(explainError(e))}
+ busy=false;draw();
+};
+async function boot(){
+ const tg=window.Telegram&&window.Telegram.WebApp;
+ if(!tg||!tg.initData){busy=false;$('spin').disabled=true;$('bonus').disabled=true;message('Open Uncle TaTa’s Slots inside Telegram to connect your wallet.');return}
+ tg.ready();tg.expand();initData=tg.initData;
+ try{
+  const result=await api('init');
+  player=result.player;busy=false;draw();message('Welcome back, sugar. Good luck!');
+ }catch(e){busy=false;$('spin').disabled=true;$('bonus').disabled=true;message(explainError(e))}
+}
+boot();
 </script>
 <script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}</script>
 </body>
