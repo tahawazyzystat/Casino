@@ -67,6 +67,7 @@ h1{position:absolute;opacity:0}
 <div id="msg" aria-live="polite">Feeling lucky, sugar?</div>
 <button id="spin">SPIN · 10 UTC</button>
 <button id="bonus"></button>
+<button id="soundToggle" type="button" aria-pressed="false" style="margin-top:10px;padding:9px 14px;width:auto;background:#26001f;color:#7ff6ff;border:1px solid #7ff6ff;font-size:.85rem">♫ SOUND: OFF</button>
 <table id="pays"></table>
 <div>ANY PAIR WINS 15 UTC. UTC are play coins only, no cash value.</div>
 </main>
@@ -82,6 +83,50 @@ const cell=i=>'<b>'+S[i]+'</b>';
 let shown=[[6,0,3],[4,0,5],[7,0,2]],busy=true,player=null,initData='';
 reels.forEach((r,i)=>r.innerHTML=shown[i].map(cell).join(''));
 function message(t){$('msg').textContent=t}
+let audioCtx=null,musicTimer=null,soundOn=false,musicStep=0;
+function initAudio(){
+ if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=new AC()}
+ if(audioCtx.state==='suspended')audioCtx.resume();
+ return audioCtx;
+}
+function tone(freq,duration=.12,type='sine',volume=.035,when=0){
+ const ctx=initAudio();if(!ctx)return;
+ const osc=ctx.createOscillator(),gain=ctx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,ctx.currentTime+when);
+ gain.gain.setValueAtTime(.0001,ctx.currentTime+when);
+ gain.gain.exponentialRampToValueAtTime(volume,ctx.currentTime+when+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+when+duration);
+ osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+when);osc.stop(ctx.currentTime+when+duration+.03);
+}
+function startMusic(){
+ if(musicTimer)return;
+ const notes=[261.63,329.63,392,493.88,392,329.63,293.66,349.23,440,523.25,440,349.23,246.94,311.13,392,466.16];
+ musicStep=0;
+ const play=()=>{
+  if(!soundOn)return;
+  const n=notes[musicStep%notes.length];
+  tone(n,.28,'triangle',.012);
+  if(musicStep%4===0)tone(n/2,.48,'sine',.018);
+  if(musicStep%2===1)tone(n*2,.09,'sine',.006,.08);
+  musicStep++;
+ };
+ play();musicTimer=setInterval(play,300);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function sfx(kind){
+ if(!soundOn)return;
+ if(kind==='spin'){tone(150,.22,'sawtooth',.025);tone(220,.18,'triangle',.018,.12)}
+ else if(kind==='stop'){tone(520,.07,'square',.018)}
+ else if(kind==='pair'){tone(660,.13,'triangle',.035);tone(880,.2,'triangle',.035,.13)}
+ else if(kind==='triple'){[523.25,659.25,783.99,1046.5].forEach((n,i)=>tone(n,.42,'triangle',.045,i*.11))}
+ else if(kind==='click')tone(420,.045,'square',.012);
+}
+$('soundToggle').onclick=()=>{
+ soundOn=!soundOn;
+ $('soundToggle').textContent=soundOn?'♫ SOUND: ON':'♫ SOUND: OFF';
+ $('soundToggle').setAttribute('aria-pressed',String(soundOn));
+ if(soundOn){initAudio();startMusic();sfx('click')}else stopMusic();
+};
 function draw(){
  if(!player)return;
  $('coins').textContent=player.balance;
@@ -115,7 +160,7 @@ function explainError(e){
  return errors[e.message]||'Connection problem: '+e.message;
 }
 function animateSpin(out,win){
- $('cab').classList.remove('win');message('Rolling…');
+ $('cab').classList.remove('win');message('Rolling…');sfx('spin');
  reels.forEach((r,i)=>{
   const end=[Math.floor(Math.random()*8),out[i],Math.floor(Math.random()*8)];
   const strip=[...end,...Array.from({length:18+i*8},()=>Math.floor(Math.random()*8)),...shown[i]];
@@ -124,15 +169,15 @@ function animateSpin(out,win){
   r.animate([{transform:'translateY(-'+(strip.length-3)*90+'px)'},{transform:'translateY(0)'}],{duration:1400+i*500,easing:'cubic-bezier(.2,.7,.3,1.05)'});
  });
  setTimeout(()=>{
-  reels.forEach((r,i)=>r.innerHTML=[out[i],out[i],out[i]].map(cell).join(''));
-  if(win){$('cab').classList.add('win');rain(win>20?30:6)}
+  reels.forEach((r,i)=>{r.innerHTML=[out[i],out[i],out[i]].map(cell).join('');sfx('stop')});
+  if(win){$('cab').classList.add('win');rain(win>20?30:6);sfx(win>=100?'triple':'pair')}
   message(win>=500?'JACKPOT! +'+win:win>20?'Big win! +'+win:win?'A pair! +15':player.balance<10?'Out of UTC':'So close. Spin again!');
   busy=false;draw();
  },2450);
 }
 $('spin').onclick=async()=>{
  if(busy||!player||player.balance<10)return;
- busy=true;draw();$('cab').classList.remove('win');message('Checking your spin…');
+ busy=true;draw();$('cab').classList.remove('win');message('Checking your spin…');sfx('click');
  try{
   const result=await api('spin',{requestId:crypto.randomUUID()});
   if(!result.ok){
@@ -146,7 +191,7 @@ $('spin').onclick=async()=>{
 };
 $('bonus').onclick=async()=>{
  if(busy||!player||player.dailyClaimed)return;
- busy=true;draw();message('Checking your daily reward…');
+ busy=true;draw();message('Checking your daily reward…');sfx('click');
  try{
   const result=await api('daily');
   player.balance=result.balance;
