@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="casino-build" content="2027-01-01-payout-copy-v2">
 <title>Uncle TaTa’s Slots</title>
 <meta name="claude:search" content="A neon 80s slot machine with play tokens named Uncle TaTa. Tap Spin to roll three reels of sevens, bars and classic icons. Hot-pink casino look, no real money.">
 <link href="https://fonts.googleapis.com/css2?family=Monoton&family=Righteous&display=swap" rel="stylesheet">
@@ -67,7 +68,7 @@ h1{position:absolute;opacity:0}
 <button id="spin">SPIN · 10 UTC</button>
 <button id="bonus"></button>
 <table id="pays"></table>
-<div>Any pair wins 15. UTC are play coins only, no cash value.</div>
+<div>ANY PAIR PAYS 15 UTC. UTC are play coins only, no cash value.</div>
 </main>
 <script>
 const S=['<span class="seven">7</span>','<span><i class="bar">BAR</i><i class="bar">BAR</i></span>','<span class="bar">BAR</span>','💎','⭐','🔔','🍒','🍋'];
@@ -86,7 +87,7 @@ function draw(){
  $('coins').textContent=player.balance;
  $('spin').disabled=busy||player.balance<10;
  $('bonus').disabled=busy||player.dailyClaimed;
- $('bonus').textContent=player.dailyClaimed?'Daily UTC claimed':'Claim 100 daily UTC';
+ $('bonus').textContent=player.dailyClaimed?'DAILY BONUS CLAIMED':'CLAIM DAILY BONUS · 100 UTC';
 }
 function rain(n){
  for(let i=0;i<n;i++){
