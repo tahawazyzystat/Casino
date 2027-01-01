@@ -67,7 +67,7 @@ h1{position:absolute;opacity:0}
 <button id="spin">SPIN · 10 UTC</button>
 <button id="bonus"></button>
 <table id="pays"></table>
-<div>Any pair wins 20. UTC are play coins only, no cash value.</div>
+<div>Any pair wins 15. UTC are play coins only, no cash value.</div>
 </main>
 <script>
 const S=['<span class="seven">7</span>','<span><i class="bar">BAR</i><i class="bar">BAR</i></span>','<span class="bar">BAR</span>','💎','⭐','🔔','🍒','🍋'];
@@ -86,7 +86,7 @@ function draw(){
  $('coins').textContent=player.balance;
  $('spin').disabled=busy||player.balance<10;
  $('bonus').disabled=busy||player.dailyClaimed;
- $('bonus').textContent=player.dailyClaimed?'Daily UTC claimed':'Claim 200 daily UTC';
+ $('bonus').textContent=player.dailyClaimed?'Daily UTC claimed':'Claim 100 daily UTC';
 }
 function rain(n){
  for(let i=0;i<n;i++){
@@ -125,7 +125,7 @@ function animateSpin(out,win){
  setTimeout(()=>{
   reels.forEach((r,i)=>r.innerHTML=[out[i],out[i],out[i]].map(cell).join(''));
   if(win){$('cab').classList.add('win');rain(win>20?30:6)}
-  message(win>=500?'JACKPOT! +'+win:win>20?'Big win! +'+win:win?'A pair! +20':player.balance<10?'Out of UTC':'So close. Spin again!');
+  message(win>=500?'JACKPOT! +'+win:win>20?'Big win! +'+win:win?'A pair! +15':player.balance<10?'Out of UTC':'So close. Spin again!');
   busy=false;draw();
  },2450);
 }
@@ -149,7 +149,7 @@ $('bonus').onclick=async()=>{
  try{
   const result=await api('daily');
   player.balance=result.balance;
-  if(result.ok){player.dailyClaimed=true;rain(12);message('Daily bonus claimed! +200 UTC')}
+  if(result.ok){player.dailyClaimed=true;rain(12);message('Daily bonus claimed! +100 UTC')}
   else if(result.reason==='already_claimed'){player.dailyClaimed=true;message('You already claimed today’s bonus.')}
   else message('Daily reward unavailable.');
  }catch(e){message(explainError(e))}
