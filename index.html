@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="casino-build" content="2027-01-01-sound-toggle-top-right">
+<meta name="casino-build" content="2027-01-01-sound-below-daily">
 <title>Uncle TaTa’s Slots</title>
 <meta name="claude:search" content="A neon 80s slot machine with play tokens named Uncle TaTa. Tap Spin to roll three reels of sevens, bars and classic icons. Hot-pink casino look, no real money.">
 <link href="https://fonts.googleapis.com/css2?family=Monoton&family=Righteous&display=swap" rel="stylesheet">
@@ -33,8 +33,8 @@ button{font-family:inherit;border:0;border-radius:99px;cursor:pointer;width:100%
 #spin{font-size:1.8rem;padding:14px;color:#5c0845;background:linear-gradient(#fff3b0,#ffc328);box-shadow:0 7px #a86b00,0 0 25px #ffd23f}
 #spin:active{transform:translateY(5px);box-shadow:0 2px #a86b00}
 #bonus{margin-top:16px;padding:10px;background:none;color:#fff;border:2px solid #7ff6ff}
-#soundToggle{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;z-index:20;width:auto;padding:10px 13px;background:#26001f;color:#7ff6ff;border:1px solid #7ff6ff;border-radius:99px;font-size:.85rem;box-shadow:0 0 12px #ff1493;letter-spacing:.04em}
-#soundToggle[aria-pressed="false"]{color:#ff9acb;border-color:#ff9acb;box-shadow:0 0 10px #ff1493}
+#soundToggle{margin-top:10px;padding:9px 14px;width:auto;background:#26001f;color:#7ff6ff;border:1px solid #7ff6ff;font-size:.85rem}
+#soundToggle[aria-pressed="false"]{color:#ff9acb;border-color:#ff9acb}
 button:disabled{opacity:.5}
 .row{display:flex;align-items:center;justify-content:center;gap:10px;font-size:2rem}
 .token{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;font:11px/1.2 Righteous,sans-serif;color:#5c0845;background:radial-gradient(#fff6c2,#ffc328 65%,#b87a00);border:4px dashed #fff3b0}
@@ -69,7 +69,7 @@ h1{position:absolute;opacity:0}
 <div id="msg" aria-live="polite">Feeling lucky, sugar?</div>
 <button id="spin">SPIN · 10 UTC</button>
 <button id="bonus"></button>
-<button id="soundToggle" type="button" aria-pressed="true" aria-label="Turn sound off">♫ ON</button>
+<button id="soundToggle" type="button" aria-pressed="true" aria-label="Turn sound off">♫ SOUND: ON</button>
 <table id="pays"></table>
 <div>ANY PAIR WINS 15 UTC. UTC are play coins only, no cash value.</div>
 </main>
@@ -125,7 +125,7 @@ function sfx(kind){
 }
 $('soundToggle').onclick=()=>{
  soundOn=!soundOn;
- $('soundToggle').textContent=soundOn?'♫ ON':'♫ OFF';
+ $('soundToggle').textContent=soundOn?'♫ SOUND: ON':'♫ SOUND: OFF';
  $('soundToggle').setAttribute('aria-label',soundOn?'Turn sound off':'Turn sound on');
  $('soundToggle').setAttribute('aria-pressed',String(soundOn));
  if(soundOn){initAudio();startMusic();sfx('click')}else stopMusic();
@@ -140,7 +140,7 @@ function unlockAudio(){
 document.addEventListener('pointerdown',unlockAudio,true);
 document.addEventListener('touchstart',unlockAudio,true);
 document.addEventListener('keydown',unlockAudio,true);
-$('soundToggle').textContent='♫ ON';
+$('soundToggle').textContent='♫ SOUND: ON';
 $('soundToggle').setAttribute('aria-label','Turn sound off');
 $('soundToggle').setAttribute('aria-pressed','true');
 initAudio();
